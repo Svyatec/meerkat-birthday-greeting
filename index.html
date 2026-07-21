@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>小鼻子 · Little Nose 💛</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#d4af37;
+  --gold-light:#f5d76e;
+  --gold-deep:#b8860b;
+  --cream:#fdf6ec;
+  --ink:#4a3728;
+  --rose:#e8b4b8;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Noto Serif SC',serif;
+  background:#120c07;
+  color:var(--ink);
+  overflow-x:hidden;
+}
+img{-webkit-user-drag:none;user-select:none}
+
+/* ============ INTRO SCREEN ============ */
+#intro{
+  position:fixed;inset:0;z-index:1000;
+  background:radial-gradient(ellipse at 50% 40%, #2b1d10 0%, #120c07 70%);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity 1.4s ease, visibility 1.4s;
+}
+#intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.photo-frame{
+  position:relative;
+  aspect-ratio:960/1282;
+  height:min(90vh, 120vw);
+  height:min(90svh, 120vw);
+  max-width:94vw;
+  border-radius:24px;
+  overflow:hidden;
+  box-shadow:0 0 0 1px rgba(212,175,55,.35), 0 0 60px rgba(212,175,55,.15), 0 40px 90px rgba(0,0,0,.7);
+  animation:frameIn 1.8s cubic-bezier(.2,.8,.2,1) both;
+}
+/* phone: the photo fills the whole screen, edge to edge */
+@media (max-width:700px){
+  .photo-frame{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    max-width:none;aspect-ratio:auto;
+    border-radius:0;box-shadow:none;
+  }
+}
+@keyframes frameIn{from{opacity:0;transform:scale(.94) translateY(20px)}to{opacity:1;transform:none}}
+.photo-frame > img{width:100%;height:100%;object-fit:contain;padding:30px;display:block}
+.photo-frame::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 44% 32% at 54% 46%, transparent 58%, rgba(10,6,3,.5) 100%);
+  pointer-events:none;
+}
+.nose-hit{
+  position:absolute;left:52%;top:46%;
+  transform:translate(-50%,-50%);
+  width:min(78%, 430px);aspect-ratio:1;
+  border-radius:50%;
+  cursor:pointer;z-index:3;
+  -webkit-tap-highlight-color:transparent;
+}
+.tap-label{
+  position:absolute;left:50%;bottom:max(5.5%, calc(env(safe-area-inset-bottom, 0px) + 20px));
+  transform:translateX(-50%);
+  z-index:4;text-align:center;pointer-events:none;white-space:nowrap;
+}
+.tap-label .cn{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:clamp(28px,5.4vh,46px);
+  color:#f4dd92;
+  text-shadow:0 0 12px rgba(245,215,110,.5), 0 2px 6px rgba(0,0,0,.75);
+  animation:labelFloat 3.2s ease-in-out infinite;
+  display:block;
+}
+.tap-label .sub{
+  font-size:clamp(12px,1.8vh,15px);
+  letter-spacing:.3em;color:rgba(253,246,236,.7);
+  text-shadow:0 1px 4px rgba(0,0,0,.9);
+  display:block;margin-top:6px;
+}
+@keyframes labelFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.tap-label.shake{animation:shakeX .5s ease}
+@keyframes shakeX{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 12px))}75%{transform:translateX(calc(-50% + 12px))}}
+.intro-title{
+  position:absolute;top:max(4%, calc(env(safe-area-inset-top, 0px) + 14px));
+  left:50%;transform:translateX(-50%);
+  z-index:4;text-align:center;pointer-events:none;white-space:nowrap;
+}
+.intro-title span{
+  font-family:'ZCOOL XiaoWei',serif;
+  font-size:clamp(14px,2.4vh,22px);letter-spacing:.5em;
+  color:rgba(245,215,110,.85);
+  text-shadow:0 1px 8px rgba(0,0,0,.9);
+}
+#burst{position:fixed;inset:0;z-index:1002;pointer-events:none}
+
+/* ============ MAIN PAGE ============ */
+#main{
+  opacity:0;transition:opacity 1.2s ease .3s;
+  background:
+    radial-gradient(1200px 600px at 80% -100px, rgba(245,215,110,.25), transparent 60%),
+    radial-gradient(900px 500px at -100px 30%, rgba(232,180,184,.28), transparent 60%),
+    linear-gradient(180deg,#fdf6ec 0%, #faeeda 35%, #fdf3e3 70%, #f8e9d2 100%);
+  min-height:100vh;position:relative;
+}
+#main.show{opacity:1}
+#bokeh{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.content{position:relative;z-index:2;max-width:880px;margin:0 auto;padding:0 20px}
+
+/* meerkat party layer */
+#party{position:fixed;inset:0;pointer-events:none;z-index:400;overflow:hidden}
+.runner{position:absolute;bottom:-4px;will-change:transform}
+.runner .flip{display:block}
+.runner .flip.mirror{transform:scaleX(-1)}
+.runner img{width:100%;display:block;animation:runBob .45s ease-in-out infinite alternate;transform-origin:bottom center}
+@keyframes runBob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-9px) rotate(4deg)}}
+@keyframes runL2R{from{transform:translateX(-180px)}to{transform:translateX(calc(100vw + 200px))}}
+@keyframes runR2L{from{transform:translateX(calc(100vw + 200px))}to{transform:translateX(-180px)}}
+
+/* hero */
+.hero{min-height:92vh;min-height:92svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 0 40px;position:relative}
+.hero-badge{
+  font-size:12px;letter-spacing:.5em;color:var(--gold-deep);
+  border:1px solid rgba(184,134,11,.45);border-radius:999px;
+  padding:9px 22px 9px 28px;margin-bottom:32px;
+  background:rgba(255,255,255,.5);backdrop-filter:blur(4px);
+}
+.hero h1{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:clamp(42px,8.5vw,84px);
+  line-height:1.25;font-weight:400;
+  background:linear-gradient(115deg,#8a6b1f 15%, #d4af37 38%, #f9e8a0 50%, #d4af37 62%, #8a6b1f 85%);
+  background-size:220% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 5.5s linear infinite;
+  filter:drop-shadow(0 3px 12px rgba(184,134,11,.25));
+}
+@keyframes shimmer{to{background-position:220% center}}
+.hero h2{
+  font-family:'ZCOOL XiaoWei',serif;font-weight:400;
+  font-size:clamp(19px,3.2vw,29px);color:var(--ink);
+  margin-top:24px;letter-spacing:.16em;
+}
+.hero p.sub{margin-top:16px;font-size:clamp(13px,2vw,16px);color:#8a6f52;letter-spacing:.26em}
+.divider{display:flex;align-items:center;gap:16px;margin:34px auto 0;color:var(--gold-deep);font-size:20px;justify-content:center}
+.divider::before,.divider::after{content:'';height:1px;width:min(110px,20vw);background:linear-gradient(90deg,transparent,var(--gold));}
+.divider::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.scroll-hint{margin-top:56px;color:#b8935e;font-size:13px;letter-spacing:.4em;animation:labelFloat 2.4s ease-in-out infinite}
+.scroll-hint::after{content:'⌄';display:block;font-size:26px;margin-top:2px}
+.dancer{
+  position:absolute;bottom:16px;width:clamp(64px,11vw,120px);
+  transform-origin:bottom center;opacity:0;pointer-events:none;
+  transition:opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1);
+  transform:translateY(40px);
+}
+.dancer.show{opacity:1;transform:none}
+.dancer img{width:100%;display:block;transform-origin:bottom center;animation:dance 1.15s ease-in-out infinite}
+.dancer.d2 img{animation-delay:.35s}
+.dancer.d1{left:4%}
+.dancer.d2{right:4%}
+.dancer.d2 .flip{display:block;transform:scaleX(-1)}
+@keyframes dance{
+  0%,100%{transform:rotate(-7deg) translateY(0)}
+  25%{transform:rotate(0deg) translateY(-11px)}
+  50%{transform:rotate(7deg) translateY(0)}
+  75%{transform:rotate(0deg) translateY(-11px)}
+}
+
+/* sections */
+section{padding:84px 0}
+.sec-title{
+  text-align:center;font-family:'Ma Shan Zheng',cursive;font-weight:400;
+  font-size:clamp(32px,5.6vw,52px);color:#7c5b1e;margin-bottom:12px;
+}
+.sec-sub{text-align:center;color:#a1825d;letter-spacing:.28em;font-size:13.5px;margin-bottom:48px}
+
+/* ===== wish carousel (speech bubbles from the meerkats) ===== */
+.car-wrap{position:relative;display:flex;align-items:center;gap:10px}
+.car-track{
+  display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:26px 6px 34px;flex:1;
+  scrollbar-width:none;
+}
+.car-track::-webkit-scrollbar{display:none}
+.bubble{
+  flex:0 0 min(320px, 74vw);
+  scroll-snap-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,250,240,.82));
+  border:1px solid rgba(212,175,55,.38);
+  border-radius:24px;padding:78px 26px 26px;text-align:center;
+  box-shadow:0 12px 36px rgba(150,110,40,.13);
+  position:relative;margin-top:62px;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s;
+}
+.bubble:hover{transform:translateY(-8px);box-shadow:0 24px 54px rgba(150,110,40,.22)}
+.bubble .ava{
+  position:absolute;top:-58px;left:50%;transform:translateX(-50%);
+  width:118px;height:118px;border-radius:50%;overflow:hidden;
+  border:4px solid var(--gold-light);
+  box-shadow:0 8px 24px rgba(150,110,40,.32), 0 0 0 5px rgba(255,253,246,.9);
+  background:#fffdf8;
+}
+.bubble .ava img{width:100%;height:100%;object-fit:cover}
+.bubble .ava.pad img{object-fit:contain;padding:5px}
+.bubble h3{
+  font-family:'ZCOOL XiaoWei',serif;font-weight:400;
+  font-size:20px;color:#7c5b1e;margin-bottom:4px;
+}
+.bubble .role{font-size:11.5px;letter-spacing:.22em;color:#b8935e;margin-bottom:16px}
+.bubble p{
+  font-size:15px;line-height:2.05;color:#6d573d;text-align:left;
+  min-height:150px;
+}
+.bubble .paw{margin-top:14px;font-size:20px;animation:heartBeat 2.2s ease-in-out infinite}
+.car-btn{
+  flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid rgba(184,134,11,.4);
+  background:rgba(255,255,255,.85);color:#a07920;font-size:24px;line-height:1;
+  cursor:pointer;transition:all .3s;z-index:3;
+  display:flex;align-items:center;justify-content:center;padding-bottom:4px;
+}
+.car-btn:hover{background:var(--gold-light);color:#3d2c10;transform:scale(1.1)}
+.car-dots{display:flex;justify-content:center;gap:9px;margin-top:2px}
+.car-dots span{
+  width:9px;height:9px;border-radius:50%;background:rgba(184,134,11,.25);
+  transition:all .35s;cursor:pointer;
+}
+.car-dots span.on{background:var(--gold-deep);transform:scale(1.3)}
+@media (max-width:640px){
+  .car-btn{display:none}
+}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:30px;max-width:760px;margin:0 auto}
+.polaroid{
+  background:#fffdf8;padding:13px 13px 18px;border-radius:8px;
+  box-shadow:0 14px 40px rgba(120,85,30,.18), 0 0 0 1px rgba(212,175,55,.25);
+  transition:transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .55s;
+  position:relative;
+}
+.polaroid:nth-child(odd){transform:rotate(-2deg)}
+.polaroid:nth-child(even){transform:rotate(2deg)}
+.polaroid:hover{transform:rotate(0) scale(1.05);box-shadow:0 30px 70px rgba(120,85,30,.3), 0 0 0 1px rgba(212,175,55,.5);z-index:5}
+.polaroid .ph{border-radius:5px;overflow:hidden;aspect-ratio:3/4;background:#f3ead9}
+.polaroid img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .8s ease;padding:8px}
+.polaroid:hover img{transform:scale(1.07)}
+.polaroid figcaption{
+  font-family:'Ma Shan Zheng',cursive;text-align:center;
+  font-size:20px;color:#8a6b3a;padding-top:13px;
+}
+.polaroid .heart-tag{
+  position:absolute;top:-12px;right:-10px;font-size:28px;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.2));
+  animation:heartBeat 1.8s ease-in-out infinite;
+}
+@keyframes heartBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.2)}24%{transform:scale(1)}}
+
+/* letter */
+.letter{
+  max-width:700px;margin:0 auto;
+  background:linear-gradient(160deg, rgba(255,253,246,.97), rgba(253,244,226,.95));
+  border:1px solid rgba(212,175,55,.4);
+  border-radius:26px;padding:clamp(34px,5.5vw,60px);
+  box-shadow:0 24px 70px rgba(150,110,40,.16);
+  position:relative;
+}
+.letter::before,.letter::after{
+  content:'❁';position:absolute;font-size:24px;color:rgba(212,175,55,.5);
+}
+.letter::before{top:20px;left:24px}
+.letter::after{bottom:20px;right:24px}
+.letter p{font-size:clamp(15.5px,2.1vw,17.5px);line-height:2.3;color:#5c4830;text-align:justify}
+.letter p + p{margin-top:1.15em}
+.letter .sign{
+  text-align:right;font-family:'Ma Shan Zheng',cursive;
+  font-size:clamp(23px,3.4vw,30px);color:#a07920;margin-top:30px;
+}
+
+/* game section */
+.game-cta{text-align:center}
+.btn-gold{
+  display:inline-block;border:none;cursor:pointer;
+  font-family:'ZCOOL XiaoWei',serif;font-size:clamp(18px,2.5vw,23px);letter-spacing:.18em;
+  color:#3d2c10;padding:19px 50px;border-radius:999px;
+  background:linear-gradient(120deg,#f9e8a0,#d4af37 45%,#f5d76e 55%,#c49a2c);
+  background-size:200% auto;
+  box-shadow:0 12px 34px rgba(184,134,11,.4), inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .35s, box-shadow .35s, background-position .6s;
+}
+.btn-gold:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 20px 50px rgba(184,134,11,.55);background-position:100% center}
+.btn-gold:active{transform:scale(.97)}
+
+/* game modal */
+#gameModal{
+  position:fixed;inset:0;z-index:2000;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(18,12,7,.86);backdrop-filter:blur(8px);
+  padding:16px;
+}
+#gameModal.open{display:flex}
+.game-box{
+  width:min(540px,96vw);
+  background:linear-gradient(170deg,#fdf6ec,#f6e3c2);
+  border:1px solid rgba(212,175,55,.6);
+  border-radius:28px;padding:26px clamp(16px,4vw,32px) 28px;
+  box-shadow:0 0 90px rgba(212,175,55,.25), 0 40px 100px rgba(0,0,0,.6);
+  text-align:center;position:relative;
+  animation:frameIn .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.game-box h3{font-family:'Ma Shan Zheng',cursive;font-size:clamp(27px,5vw,36px);color:#7c5b1e;font-weight:400}
+.game-box .gsub{color:#a1825d;font-size:13.5px;letter-spacing:.14em;margin:8px 0 16px}
+.game-close{
+  position:absolute;top:14px;right:18px;border:none;background:none;
+  font-size:26px;color:#a1825d;cursor:pointer;transition:transform .3s;
+}
+.game-close:hover{transform:rotate(90deg);color:#7c5b1e}
+.game-hud{
+  display:flex;justify-content:center;gap:32px;margin-bottom:14px;
+  font-family:'ZCOOL XiaoWei',serif;font-size:19px;color:#7c5b1e;
+}
+.game-hud b{color:#b8860b;font-size:23px}
+.game-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:13px;
+  max-width:440px;margin:0 auto;
+}
+.hole{
+  aspect-ratio:1;position:relative;overflow:hidden;border-radius:18px;
+  background:
+    radial-gradient(ellipse 70% 30% at 50% 88%, #6b4a26 0%, #8a6335 45%, transparent 75%),
+    linear-gradient(180deg,#f3dcae 0%, #e8c98d 60%, #d9b271 100%);
+  box-shadow:inset 0 -8px 18px rgba(107,74,38,.35), inset 0 2px 6px rgba(255,255,255,.5);
+  cursor:pointer;
+}
+.hole .mk{
+  position:absolute;left:50%;bottom:0;width:80%;
+  transform:translate(-50%,105%);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1);
+  pointer-events:none;
+}
+.hole.up .mk{transform:translate(-50%,10%)}
+.hole .pop{
+  position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(0);
+  font-size:32px;pointer-events:none;
+}
+.hole.hit .pop{animation:popHeart .55s ease forwards}
+@keyframes popHeart{
+  0%{transform:translate(-50%,-50%) scale(0)}
+  45%{transform:translate(-50%,-90%) scale(1.25)}
+  100%{transform:translate(-50%,-150%) scale(.6);opacity:0}
+}
+.game-msg{
+  min-height:56px;margin-top:16px;font-family:'Ma Shan Zheng',cursive;
+  font-size:clamp(19px,3.8vw,26px);color:#a07920;
+}
+
+/* finale */
+.finale{text-align:center;padding-bottom:150px}
+.finale .big{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:clamp(38px,7.4vw,70px);
+  background:linear-gradient(115deg,#8a6b1f, #d4af37 40%, #f9e8a0 50%, #d4af37 60%, #8a6b1f);
+  background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 5.5s linear infinite;
+  line-height:1.4;
+}
+.finale p{margin-top:20px;color:#8a6f52;letter-spacing:.28em;font-size:14.5px}
+#heartBtn{
+  margin-top:40px;font-size:60px;background:none;border:none;cursor:pointer;
+  transition:transform .3s;filter:drop-shadow(0 6px 18px rgba(200,60,80,.35));
+  animation:heartBeat 1.8s ease-in-out infinite;
+}
+#heartBtn:hover{transform:scale(1.18)}
+#heartBtn:active{transform:scale(.9)}
+.heart-hint{margin-top:8px;font-size:12.5px;color:#b8935e;letter-spacing:.22em}
+.family{
+  margin:52px auto 0;max-width:340px;
+}
+.family img{width:100%;display:block;animation:familySway 4.5s ease-in-out infinite;transform-origin:bottom center}
+@keyframes familySway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.family figcaption{
+  font-family:'Ma Shan Zheng',cursive;font-size:22px;color:#a07920;margin-top:10px;
+}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(46px);transition:opacity 1s ease, transform 1s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* floating hearts (click) */
+.fly-heart{position:fixed;z-index:3000;pointer-events:none;font-size:26px;animation:flyUp 1.6s ease-out forwards}
+@keyframes flyUp{
+  0%{opacity:1;transform:translateY(0) scale(.6) rotate(0)}
+  100%{opacity:0;transform:translateY(-160px) scale(1.4) rotate(24deg)}
+}
+
+@media (max-width:600px){
+  section{padding:60px 0}
+  .tap-label .sub{letter-spacing:.18em}
+  .dancer{bottom:6px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= INTRO ================= -->
+<div id="intro">
+  <canvas id="introCanvas"></canvas>
+  <div class="photo-frame">
+    <img src="img/meerkat_cutout1.png" alt="小鼻子">
+    <div class="nose-hit" id="noseHit"></div>
+    <div class="intro-title"><span>一 份 小 小 的 礼 物</span></div>
+    <div class="tap-label" id="tapLabel">
+      <span class="cn">点 点 我 呀 ~</span>
+      <span class="sub">戳一戳这个小鼻子 · 有惊喜哦</span>
+    </div>
+  </div>
+  <canvas id="burst"></canvas>
+</div>
+
+<!-- ================= MAIN ================= -->
+<div id="main">
+  <canvas id="bokeh"></canvas>
+  <div id="party"></div>
+  <div class="content">
+
+    <div class="hero">
+      <div class="hero-badge">LITTLE NOSE · 小鼻子的世界</div>
+      <h1>献给全世界<br>最可爱狐獴的妈妈</h1>
+      <h2>愿你的今天，像阳光下的狐獴一样温暖</h2>
+      <p class="sub">这是小鼻子们，写给你的一封信 💌</p>
+      <div class="divider">✦ 🦦 ✦</div>
+      <div class="scroll-hint">往 下 看 看</div>
+      <div class="dancer d1" id="dancer1"><img src="img/net2y.png" alt="跳舞的狐獴"></div>
+      <div class="dancer d2" id="dancer2"><span class="flip"><img src="img/net5.webp" alt="跳舞的狐獴"></span></div>
+    </div>
+
+    <section class="reveal">
+      <h2 class="sec-title">毛茸茸的小家伙们<br>想对妈妈说……</h2>
+      <p class="sec-sub">WHISPERS FROM YOUR FLUFFY BABIES</p>
+      <div class="car-wrap">
+        <button class="car-btn" id="carPrev" aria-label="上一个">‹</button>
+        <div class="car-track" id="carTrack">
+          <div class="bubble">
+            <div class="ava pad"><img src="img/meerkat_cutout1.png" alt="小鼻子"></div>
+            <h3>小鼻子</h3>
+            <div class="role">首席撒娇官</div>
+            <p>「妈妈的手心，是全世界最暖和的小窝。每次被你摸摸头，我的胡须都会开心地翘起来！今天也要摸我哦，一次不够就摸两次～」</p>
+            <div class="paw">💛</div>
+          </div>
+          <div class="bubble">
+            <div class="ava pad"><img src="img/meerkat_cutout2.png" alt="奶糖"></div>
+            <h3>奶糖</h3>
+            <div class="role">时尚小明星</div>
+            <p>「妈妈挑的小衣服最好看啦！穿上它，我就是草原上最靓的崽。别的狐獴都没有这么用心的妈妈，嘿嘿，我就有！」</p>
+            <div class="paw">🩵</div>
+          </div>
+          <div class="bubble">
+            <div class="ava pad"><img src="img/meerkat_cutout3.png" alt="歌王"></div>
+            <h3>歌王</h3>
+            <div class="role">草原男高音</div>
+            <p>「啊～～♪ 这是我专门为妈妈写的歌！虽然看起来像在打哈欠，但每一个音符里都装满了爱，只唱给你一个人听哦。」</p>
+            <div class="paw">🎵</div>
+          </div>
+          <div class="bubble">
+            <div class="ava pad"><img src="img/net4.webp" alt="笑笑"></div>
+            <h3>笑笑</h3>
+            <div class="role">开心果担当</div>
+            <p>「只要听到妈妈回家的脚步声，我的嘴巴就自动咧开啦！妈妈就是我的小太阳，看到你，每天都是晴天。」</p>
+            <div class="paw">😄</div>
+          </div>
+          <div class="bubble">
+            <div class="ava pad"><img src="img/net3.png" alt="站岗小分队"></div>
+            <h3>站岗小分队</h3>
+            <div class="role">妈妈的守护者</div>
+            <p>「报告妈妈！今日站岗完毕：你的好运被我们守得牢牢的，一点点坏心情都溜不进来。请安心度过美好的一天！」</p>
+            <div class="paw">🫡</div>
+          </div>
+          <div class="bubble">
+            <div class="ava pad"><img src="img/net1.png" alt="远方的亲戚"></div>
+            <h3>远方的亲戚们</h3>
+            <div class="role">来自卡拉哈里沙漠</div>
+            <p>「听说全世界的狐獴都在羡慕小鼻子他们，因为他们有世界上最温柔的妈妈。请收下我们全族的敬意！」</p>
+            <div class="paw">🌍</div>
+          </div>
+        </div>
+        <button class="car-btn" id="carNext" aria-label="下一个">›</button>
+      </div>
+      <div class="car-dots" id="carDots"></div>
+    </section>
+
+    <section class="reveal">
+      <h2 class="sec-title">我们的小宝贝们</h2>
+      <p class="sec-sub">OUR PRECIOUS BABIES</p>
+      <div class="gallery">
+        <figure class="polaroid">
+          <span class="heart-tag">💛</span>
+          <div class="ph"><img src="img/meerkat_cutout1.png" alt="小鼻子" loading="lazy"></div>
+          <figcaption>世界上最珍贵的小鼻子</figcaption>
+        </figure>
+        <figure class="polaroid">
+          <span class="heart-tag">🩵</span>
+          <div class="ph"><img src="img/meerkat_cutout2.png" alt="穿小衣服的宝宝" loading="lazy"></div>
+          <figcaption>今天也穿得美美哒</figcaption>
+        </figure>
+        <figure class="polaroid">
+          <span class="heart-tag">😄</span>
+          <div class="ph"><img src="img/meerkat_cutout3.png" alt="开心的宝宝" loading="lazy"></div>
+          <figcaption>看到妈妈就笑啦</figcaption>
+        </figure>
+        <figure class="polaroid">
+          <span class="heart-tag">🥱</span>
+          <div class="ph"><img src="img/net4.webp" alt="唱歌的宝宝" loading="lazy"></div>
+          <figcaption>唱歌给妈妈听～啊～</figcaption>
+        </figure>
+        <figure class="polaroid">
+          <span class="heart-tag">💂</span>
+          <div class="ph"><img src="img/net1.png" alt="站岗的两个宝宝" loading="lazy"></div>
+          <figcaption>站得直直的，等妈妈回家</figcaption>
+        </figure>
+        <figure class="polaroid">
+          <span class="heart-tag">🌙</span>
+          <div class="ph"><img src="img/net3.png" alt="全家福" loading="lazy"></div>
+          <figcaption>小肚皮，只给妈妈看</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <h2 class="sec-title">小鼻子们的联名信</h2>
+      <p class="sec-sub">A LETTER SIGNED WITH LITTLE PAWS</p>
+      <div class="letter">
+        <p>亲爱的妈妈：</p>
+        <p>你知道吗？每次你走进房间，我们的小心脏都会「怦怦怦」地跳得特别快。你的手掌暖暖的，你的声音软软的，连你身上的味道，都是家的味道。</p>
+        <p>我们可能不会说话，但我们会用湿湿的小鼻子蹭你的手心，会在你难过的时候悄悄爬到你身边，会把最信任的睡姿——露出小肚皮，只留给你一个人看。</p>
+        <p>这个世界很大，沙漠很远，但因为有你，我们哪里都不想去。你就是我们的太阳、我们的洞穴、我们全部的草原。</p>
+        <p>愿你每天都被温柔包围，就像你温柔地包围着我们一样。</p>
+        <p class="sign">—— 爱你的小鼻子们 🦦💛</p>
+      </div>
+    </section>
+
+    <section class="reveal game-cta">
+      <h2 class="sec-title">狐獴哨兵小游戏</h2>
+      <p class="sec-sub">MEERKAT SENTRY GAME</p>
+      <p style="color:#8a6f52;line-height:2;max-width:520px;margin:0 auto 34px;font-size:15.5px">
+        调皮的小狐獴们在沙丘里钻来钻去！<br>
+        它们探出头的时候，轻轻点一下，送它一颗小爱心 💛<br>
+        30 秒内你能送出多少颗爱心呢？
+      </p>
+      <button class="btn-gold" id="openGame">🦦 开始站岗 · 点我玩</button>
+    </section>
+
+    <section class="finale reveal">
+      <div class="divider" style="margin-bottom:46px">✦ 💛 ✦</div>
+      <div class="big">祝你今天<br>超级无敌开心！</div>
+      <p>永远爱你的 · 小狐獴一家</p>
+      <button id="heartBtn" title="点我">💛</button>
+      <div class="heart-hint">（这颗心可以无限点哦）</div>
+      <figure class="family">
+        <img src="img/net3.png" alt="全家福" loading="lazy">
+        <figcaption>—— 全体家庭成员，敬上 ——</figcaption>
+      </figure>
+    </section>
+
+  </div>
+</div>
+
+<!-- ================= GAME MODAL ================= -->
+<div id="gameModal">
+  <div class="game-box">
+    <button class="game-close" id="closeGame">✕</button>
+    <h3>狐獴哨兵</h3>
+    <p class="gsub">点中探头的小狐獴，送它一颗爱心！</p>
+    <div class="game-hud">
+      <span>💛 爱心 <b id="score">0</b></span>
+      <span>⏳ 时间 <b id="timer">30</b></span>
+    </div>
+    <div class="game-grid" id="gameGrid"></div>
+    <div class="game-msg" id="gameMsg">准备好了就点任意沙丘开始！</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   AUDIO — soft chimes via WebAudio (no files needed)
+============================================================ */
+let AC=null;
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume(); return AC; }
+function chime(freq=880, dur=.5, vol=.16, type='sine'){
+  try{
+    const ctx=ac(), o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(0,ctx.currentTime);
+    g.gain.linearRampToValueAtTime(vol,ctx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+dur+.05);
+  }catch(e){}
+}
+function magicChord(){ [659,830,988,1319].forEach((f,i)=>setTimeout(()=>chime(f,.9,.12),i*90)); }
+
+/* ============================================================
+   INTRO — sparkles around the nose
+============================================================ */
+const intro=document.getElementById('intro');
+const iCan=document.getElementById('introCanvas'), iCtx=iCan.getContext('2d');
+let sparks=[], introAlive=true;
+function sizeIntro(){ iCan.width=innerWidth; iCan.height=innerHeight; }
+sizeIntro(); addEventListener('resize',sizeIntro);
+function noseCenter(){
+  const h=document.getElementById('noseHit').getBoundingClientRect();
+  return {x:h.left+h.width/2, y:h.top+h.height/2, r:h.width/2};
+}
+function spawnSpark(){
+  const c=noseCenter(), a=Math.random()*Math.PI*2, r=c.r*(0.55+Math.random()*0.25);
+  sparks.push({x:c.x+Math.cos(a)*r, y:c.y+Math.sin(a)*r*1.05, vy:-(0.15+Math.random()*0.4),
+    vx:(Math.random()-.5)*.35, life:1, size:1+Math.random()*2.2});
+}
+function introLoop(){
+  if(!introAlive) return;
+  iCtx.clearRect(0,0,iCan.width,iCan.height);
+  if(Math.random()<.22) spawnSpark();
+  sparks=sparks.filter(p=>p.life>0);
+  for(const p of sparks){
+    p.x+=p.vx; p.y+=p.vy; p.life-=.011;
+    iCtx.globalAlpha=Math.max(0,p.life)*.7;
+    iCtx.fillStyle='#f5d76e';
+    iCtx.shadowColor='#f5d76e'; iCtx.shadowBlur=7;
+    iCtx.beginPath(); iCtx.arc(p.x,p.y,p.size,0,7); iCtx.fill();
+  }
+  iCtx.globalAlpha=1; iCtx.shadowBlur=0;
+  requestAnimationFrame(introLoop);
+}
+introLoop();
+
+/* golden burst on nose click */
+const burst=document.getElementById('burst'), bCtx=burst.getContext('2d');
+function sizeBurst(){ burst.width=innerWidth; burst.height=innerHeight; }
+sizeBurst(); addEventListener('resize',sizeBurst);
+function goldBurst(x,y,done){
+  const parts=[];
+  for(let i=0;i<120;i++){
+    const a=Math.random()*Math.PI*2, v=2+Math.random()*9;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5,life:1,
+      size:2+Math.random()*4, heart:Math.random()<.18});
+  }
+  (function anim(){
+    bCtx.clearRect(0,0,burst.width,burst.height);
+    let alive=false;
+    for(const p of parts){
+      if(p.life<=0) continue; alive=true;
+      p.x+=p.vx; p.y+=p.vy; p.vy+=.12; p.vx*=.985; p.life-=.014;
+      bCtx.globalAlpha=Math.max(0,p.life);
+      if(p.heart){ bCtx.font=(p.size*6)+'px serif'; bCtx.fillText('💛',p.x,p.y); }
+      else{
+        bCtx.fillStyle=Math.random()<.5?'#f5d76e':'#fff2c4';
+        bCtx.shadowColor='#f5d76e'; bCtx.shadowBlur=12;
+        bCtx.beginPath(); bCtx.arc(p.x,p.y,p.size,0,7); bCtx.fill(); bCtx.shadowBlur=0;
+      }
+    }
+    bCtx.globalAlpha=1;
+    if(alive) requestAnimationFrame(anim);
+    else{ bCtx.clearRect(0,0,burst.width,burst.height); done&&done(); }
+  })();
+}
+
+/* open main */
+const main=document.getElementById('main');
+let opened=false;
+document.getElementById('noseHit').addEventListener('click',e=>{
+  if(opened) return; opened=true;
+  magicChord();
+  const c=noseCenter();
+  goldBurst(c.x,c.y);
+  setTimeout(()=>{
+    intro.classList.add('hidden');
+    main.classList.add('show');
+    document.body.style.background='#faeeda';
+    startBokeh();
+    startParty();
+    setTimeout(()=>{ introAlive=false; intro.style.display='none'; },1500);
+  },550);
+});
+/* clicking elsewhere on photo -> hint shake */
+document.querySelector('.photo-frame').addEventListener('click',e=>{
+  if(opened || e.target.id==='noseHit') return;
+  chime(440,.25,.1,'triangle');
+  const l=document.getElementById('tapLabel');
+  l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake');
+});
+
+/* ============================================================
+   MEERKAT PARTY — dancers + runners after the nose is clicked
+============================================================ */
+const party=document.getElementById('party');
+const runnerImgs=['img/net2y.png','img/net1.png','img/net5.webp','img/net4.webp','img/meerkat_cutout3.png'];
+let partyOn=false;
+function spawnRunner(){
+  if(!partyOn) return;
+  const el=document.createElement('div');
+  el.className='runner';
+  const scale=innerWidth<600?0.7:1;
+  const w=(70+Math.random()*70)*scale;
+  const dur=(8+Math.random()*5)*(innerWidth<600?0.8:1);
+  const ltr=Math.random()<.5;
+  el.style.width=w+'px';
+  el.style.animation=`${ltr?'runL2R':'runR2L'} ${dur}s linear forwards`;
+  const flip=document.createElement('span');
+  flip.className='flip'+(ltr?' mirror':'');
+  const img=document.createElement('img');
+  img.src=runnerImgs[Math.floor(Math.random()*runnerImgs.length)];
+  img.style.animationDuration=(.38+Math.random()*.18)+'s';
+  flip.appendChild(img); el.appendChild(flip); party.appendChild(el);
+  setTimeout(()=>el.remove(), dur*1000+500);
+}
+function startParty(){
+  if(partyOn) return; partyOn=true;
+  setTimeout(()=>document.getElementById('dancer1').classList.add('show'), 900);
+  setTimeout(()=>document.getElementById('dancer2').classList.add('show'), 1300);
+  setTimeout(spawnRunner, 1800);
+  setTimeout(spawnRunner, 4200);
+  setInterval(()=>{ if(Math.random()<.75) spawnRunner(); }, 9000);
+}
+
+/* ============================================================
+   MAIN — golden bokeh + petals
+============================================================ */
+const bok=document.getElementById('bokeh'), bkCtx=bok.getContext('2d');
+let bokParts=[], bokehOn=false;
+function sizeBok(){ bok.width=innerWidth; bok.height=innerHeight; }
+sizeBok(); addEventListener('resize',sizeBok);
+function startBokeh(){
+  if(bokehOn) return; bokehOn=true;
+  for(let i=0;i<38;i++) bokParts.push(newBok(true));
+  (function loop(){
+    bkCtx.clearRect(0,0,bok.width,bok.height);
+    for(const p of bokParts){
+      p.y+=p.vy; p.x+=Math.sin(p.y*.004+p.ph)*.4;
+      if(p.y<-40||p.y>bok.height+40){ Object.assign(p,newBok()); }
+      bkCtx.globalAlpha=p.a;
+      if(p.type==='petal'){
+        bkCtx.font=p.size+'px serif';
+        bkCtx.fillText(p.ch,p.x,p.y);
+      }else{
+        bkCtx.fillStyle=p.col; bkCtx.shadowColor=p.col; bkCtx.shadowBlur=14;
+        bkCtx.beginPath(); bkCtx.arc(p.x,p.y,p.size,0,7); bkCtx.fill(); bkCtx.shadowBlur=0;
+      }
+    }
+    bkCtx.globalAlpha=1;
+    requestAnimationFrame(loop);
+  })();
+}
+function newBok(init){
+  const petal=Math.random()<.22;
+  return {
+    x:Math.random()*innerWidth,
+    y:init?Math.random()*innerHeight:(petal? -30 : innerHeight+30),
+    vy:petal?(.4+Math.random()*.7):-(0.15+Math.random()*.4),
+    ph:Math.random()*7, type:petal?'petal':'dot',
+    ch:['🌸','✨','💛','🍃'][Math.floor(Math.random()*4)],
+    size:petal?(14+Math.random()*10):(2+Math.random()*5),
+    a:petal?(.5+Math.random()*.3):(.12+Math.random()*.2),
+    col:Math.random()<.6?'#d4af37':'#e8b4b8'
+  };
+}
+
+/* ============================================================
+   WISH CAROUSEL
+============================================================ */
+const track=document.getElementById('carTrack');
+const dotsBox=document.getElementById('carDots');
+const bubbles=[...track.children];
+bubbles.forEach((_,i)=>{
+  const d=document.createElement('span');
+  if(i===0) d.classList.add('on');
+  d.addEventListener('click',()=>goTo(i));
+  dotsBox.appendChild(d);
+});
+const dots=[...dotsBox.children];
+function snapPos(i){
+  const b=bubbles[i];
+  const p=b.offsetLeft - (track.clientWidth - b.offsetWidth)/2;
+  return Math.max(0, Math.min(p, track.scrollWidth - track.clientWidth));
+}
+function curIndex(){
+  let best=0, bd=Infinity;
+  bubbles.forEach((_,i)=>{
+    const d=Math.abs(track.scrollLeft - snapPos(i));
+    if(d<bd){ bd=d; best=i; }
+  });
+  return best;
+}
+function goTo(i){ track.scrollTo({left:snapPos(i), behavior:'smooth'}); }
+document.getElementById('carPrev').addEventListener('click',()=>{ goTo(Math.max(0,curIndex()-1)); resetAuto(); });
+document.getElementById('carNext').addEventListener('click',()=>{ goTo(Math.min(bubbles.length-1,curIndex()+1)); resetAuto(); });
+let scrollT=null;
+track.addEventListener('scroll',()=>{
+  clearTimeout(scrollT);
+  scrollT=setTimeout(()=>{
+    const i=curIndex();
+    dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+  },80);
+});
+/* auto-advance */
+let autoT=null;
+function startAuto(){
+  autoT=setInterval(()=>{
+    const i=curIndex();
+    goTo(i>=bubbles.length-1 ? 0 : i+1);
+  },5200);
+}
+function resetAuto(){ clearInterval(autoT); startAuto(); }
+track.addEventListener('pointerdown',resetAuto);
+startAuto();
+
+/* reveal on scroll */
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* infinite heart button */
+const heartBtn=document.getElementById('heartBtn');
+const heartEmo=['💛','🧡','💖','✨','🦦','🌸','💫'];
+heartBtn.addEventListener('click',e=>{
+  chime(700+Math.random()*500,.4,.12);
+  for(let i=0;i<7;i++){
+    const h=document.createElement('div');
+    h.className='fly-heart';
+    h.textContent=heartEmo[Math.floor(Math.random()*heartEmo.length)];
+    h.style.left=(e.clientX-15+(Math.random()-.5)*90)+'px';
+    h.style.top=(e.clientY-15+(Math.random()-.5)*30)+'px';
+    h.style.animationDelay=(Math.random()*.25)+'s';
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),2000);
+  }
+});
+
+/* ============================================================
+   GAME — meerkat sentry (whack-a-mole with love)
+============================================================ */
+const modal=document.getElementById('gameModal');
+const grid=document.getElementById('gameGrid');
+const scoreEl=document.getElementById('score'), timerEl=document.getElementById('timer'), msgEl=document.getElementById('gameMsg');
+const mkImgs=['img/meerkat_cutout2.png','img/meerkat_cutout3.png'];
+let holes=[], score=0, timeLeft=30, gameOn=false, popTimer=null, tickTimer=null;
+
+for(let i=0;i<9;i++){
+  const h=document.createElement('div');
+  h.className='hole';
+  h.innerHTML=`<img class="mk" src="${mkImgs[i%2]}" alt="狐獴"><span class="pop">💛</span>`;
+  h.addEventListener('pointerdown',()=>hitHole(h));
+  grid.appendChild(h); holes.push(h);
+}
+function openModal(){ modal.classList.add('open'); resetGame(); }
+function closeModal(){ modal.classList.remove('open'); stopGame(); }
+document.getElementById('openGame').addEventListener('click',()=>{ chime(988,.4,.14); openModal(); });
+document.getElementById('closeGame').addEventListener('click',closeModal);
+modal.addEventListener('click',e=>{ if(e.target===modal) closeModal(); });
+
+function resetGame(){
+  stopGame(); score=0; timeLeft=30;
+  scoreEl.textContent=0; timerEl.textContent=30;
+  msgEl.textContent='准备好了就点任意沙丘开始！';
+  holes.forEach(h=>h.classList.remove('up','hit'));
+}
+grid.addEventListener('pointerdown',()=>{ if(!gameOn && modal.classList.contains('open') && timeLeft===30) startGame(); },true);
+
+function startGame(){
+  gameOn=true; msgEl.textContent='小狐獴出动啦！';
+  schedulePop();
+  tickTimer=setInterval(()=>{
+    timeLeft--; timerEl.textContent=timeLeft;
+    if(timeLeft<=0) endGame();
+  },1000);
+}
+function schedulePop(){
+  if(!gameOn) return;
+  const ups=holes.filter(h=>!h.classList.contains('up'));
+  if(ups.length){
+    const h=ups[Math.floor(Math.random()*ups.length)];
+    h.classList.add('up');
+    const stay=650+Math.random()*750;
+    setTimeout(()=>h.classList.remove('up'), stay);
+  }
+  const next=Math.max(280, 700-score*14)+Math.random()*350;
+  popTimer=setTimeout(schedulePop,next);
+}
+function hitHole(h){
+  if(!gameOn || !h.classList.contains('up')) return;
+  h.classList.remove('up');
+  h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit');
+  score++; scoreEl.textContent=score;
+  chime(600+score*22,.3,.13,'triangle');
+  const cheers=['太棒啦！','接住爱心咯～','小狐獴好开心！','妈妈最厉害！','哇！又一颗！'];
+  msgEl.textContent=cheers[Math.floor(Math.random()*cheers.length)];
+}
+function endGame(){
+  stopGame();
+  holes.forEach(h=>h.classList.remove('up'));
+  let title;
+  if(score>=25) title='👑 狐獴女王！所有小狐獴都崇拜你！';
+  else if(score>=15) title='🌟 金牌哨兵！小狐獴们爱死你啦！';
+  else if(score>=8) title='💛 优秀饲养员！再来一次会更棒！';
+  else title='🦦 小狐獴学徒～它们太调皮啦，再试试？';
+  msgEl.textContent=`送出了 ${score} 颗爱心！${title}`;
+  magicChord();
+  timeLeft=30; timerEl.textContent=30;
+}
+function stopGame(){
+  gameOn=false;
+  clearTimeout(popTimer); clearInterval(tickTimer);
+}
+</script>
+</body>
+</html>
